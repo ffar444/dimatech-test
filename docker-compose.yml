@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: dimatech_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: dimatech_user
+      POSTGRES_PASSWORD: supersecret
+      POSTGRES_DB: dimatech_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U dimatech_user -d dimatech_db" ]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: dimatech_api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_USER=dimatech_user
+      - DB_PASSWORD=supersecret
+      - DB_NAME=dimatech_db
+      - DB_HOST=db
+      - DB_PORT=5432
+      - SECRET_KEY=123
+      - WEBHOOK_SECRET_KEY=gfdmhghif38yrf9ew0jkf32
+    command: sh -c "alembic upgrade head && python src/main.py"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
